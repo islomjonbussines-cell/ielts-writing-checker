@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>IELTS Writing Checker</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  :root {
+    --bg: #0e0e14;
+    --bg2: #16161f;
+    --bg3: #1e1e2a;
+    --bg4: #252535;
+    --border: rgba(255,255,255,0.07);
+    --text: #f0f0f8;
+    --text2: #8888aa;
+    --text3: #555570;
+    --accent: #7B6CF6;
+    --accent2: #6356e0;
+    --accent-glow: rgba(123,108,246,0.25);
+    --green: #22c55e;
+    --green-bg: rgba(34,197,94,0.1);
+    --red: #f87171;
+    --red-bg: rgba(248,113,113,0.1);
+    --amber: #fbbf24;
+    --amber-bg: rgba(251,191,36,0.1);
+    --teal: #2dd4bf;
+    --radius: 14px;
+    --radius-sm: 10px;
+  }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── SCREENS ── */
+  .screen { display: none; min-height: 100vh; flex-direction: column; }
+  .screen.active { display: flex; }
+
+  /* ── HOME ── */
+  #home {
+    background: linear-gradient(160deg, #0e0e14 0%, #12101e 50%, #0e0e14 100%);
+    align-items: center; justify-content: center; padding: 24px; text-align: center;
+    position: relative; overflow: hidden;
+  }
+  #home::before {
+    content: ''; position: absolute; top: -120px; left: 50%; transform: translateX(-50%);
+    width: 400px; height: 400px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(123,108,246,0.18) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .home-logo {
+    width: 88px; height: 88px; border-radius: 28px;
+    background: linear-gradient(135deg, #7B6CF6, #5a4ed1);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 40px; margin: 0 auto 20px; box-shadow: 0 8px 32px rgba(123,108,246,0.4);
+  }
+  .home-title { font-size: 26px; font-weight: 700; letter-spacing: -0.5px; margin-bottom: 8px; }
+  .home-sub { font-size: 15px; color: var(--text2); line-height: 1.5; margin-bottom: 36px; }
+  .home-cards {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: 100%; max-width: 360px; margin-bottom: 28px;
+  }
+  .home-card {
+    background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 18px 14px; cursor: pointer; transition: all 0.2s; text-align: left; position: relative; overflow: hidden;
+  }
+  .home-card:active { transform: scale(0.97); }
+  .home-card.task1 { border-top: 2px solid var(--teal); }
+  .home-card.task2 { border-top: 2px solid var(--accent); }
+  .home-card.premium { border-top: 2px solid var(--amber); grid-column: 1/-1; display: flex; align-items: center; gap: 14px; }
+  .home-card.stats { border-top: 2px solid var(--green); }
+  .card-icon { font-size: 28px; margin-bottom: 10px; }
+  .home-card.premium .card-icon { margin: 0; font-size: 32px; }
+  .card-title { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+  .card-desc { font-size: 12px; color: var(--text2); line-height: 1.4; }
+  .home-card.premium .card-desc { font-size: 13px; }
+  .badge-new {
+    position: absolute; top: 10px; right: 10px;
+    background: var(--accent); color: white; font-size: 10px; font-weight: 600;
+    padding: 2px 7px; border-radius: 20px;
+  }
+  .home-footer { font-size: 12px; color: var(--text3); }
+  .home-footer span { color: var(--accent); font-weight: 500; }
+
+  /* ── TOPBAR ── */
+  .topbar {
+    display: flex; align-items: center; gap: 12px; padding: 16px 20px;
+    border-bottom: 1px solid var(--border); background: var(--bg2); position: sticky; top: 0; z-index: 10;
+  }
+  .back-btn {
+    width: 36px; height: 36px; border-radius: 10px; background: var(--bg3);
+    border: none; color: var(--text); cursor: pointer; display: flex; align-items: center; justify-content: center;
+    font-size: 18px; flex-shrink: 0; transition: background 0.2s;
+  }
+  .back-btn:active { background: var(--bg4); }
+  .topbar-title { font-size: 16px; font-weight: 600; }
+  .topbar-sub { font-size: 12px; color: var(--text2); }
+
+  /* ── CONTENT ── */
+  .content { flex: 1; padding: 20px; overflow-y: auto; }
+
+  /* ── STEPS ── */
+  .steps { display: flex; align-items: center; gap: 6px; padding: 16px 20px; }
+  .step {
+    display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text3);
+  }
+  .step-dot {
+    width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid var(--text3);
+    display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600;
+    flex-shrink: 0;
+  }
+  .step.active .step-dot { border-color: var(--accent); color: var(--accent); background: var(--accent-glow); }
+  .step.active { color: var(--text); }
+  .step.done .step-dot { border-color: var(--green); background: var(--green-bg); color: var(--green); }
+  .step-line { flex: 1; height: 1.5px; background: var(--border); }
+  .step-line.done { background: var(--green); }
+
+  /* ── FORMS ── */
+  .form-group { margin-bottom: 18px; }
+  label { font-size: 13px; font-weight: 500; color: var(--text2); display: block; margin-bottom: 8px; }
+  textarea, input[type=text] {
+    width: 100%; background: var(--bg3); border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm); color: var(--text); padding: 14px;
+    font-size: 14px; font-family: 'Inter', sans-serif; outline: none;
+    transition: border-color 0.2s; resize: none;
+  }
+  textarea:focus, input[type=text]:focus { border-color: var(--accent); }
+  textarea { min-height: 140px; line-height: 1.6; }
+  .word-count { font-size: 12px; text-align: right; margin-top: 6px; }
+  .word-count.ok { color: var(--green); }
+  .word-count.warn { color: var(--amber); }
+  .word-count.bad { color: var(--red); }
+
+  /* ── IMAGE UPLOAD ── */
+  .upload-zone {
+    border: 2px dashed var(--border); border-radius: var(--radius); padding: 32px;
+    text-align: center; cursor: pointer; transition: all 0.2s; margin-bottom: 8px;
+    background: var(--bg3); position: relative;
+  }
+  .upload-zone:active { border-color: var(--accent); background: var(--accent-glow); }
+  .upload-zone.has-image { border-style: solid; border-color: var(--green); padding: 0; overflow: hidden; }
+  .upload-zone img { width: 100%; max-height: 200px; object-fit: cover; border-radius: 12px; display: block; }
+  .upload-icon { font-size: 40px; margin-bottom: 12px; }
+  .upload-text { font-size: 14px; font-weight: 500; margin-bottom: 4px; }
+  .upload-sub { font-size: 12px; color: var(--text2); }
+  #image-input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  .change-img {
+    position: absolute; bottom: 8px; right: 8px; background: rgba(0,0,0,0.7);
+    color: white; font-size: 11px; padding: 4px 10px; border-radius: 20px; border: none; cursor: pointer;
+  }
+
+  /* ── BUTTONS ── */
+  .btn-main {
+    width: 100%; padding: 16px; border-radius: var(--radius); border: none;
+    font-size: 15px; font-weight: 600; cursor: pointer; transition: all 0.2s;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: white; box-shadow: 0 4px 20px rgba(123,108,246,0.35);
+  }
+  .btn-main:active { transform: scale(0.98); }
+  .btn-main:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+  .btn-outline {
+    width: 100%; padding: 14px; border-radius: var(--radius);
+    border: 1.5px solid var(--border); background: transparent;
+    font-size: 14px; font-weight: 500; color: var(--text); cursor: pointer;
+    transition: all 0.2s; margin-top: 10px;
+  }
+  .btn-outline:active { background: var(--bg3); }
+
+  /* ── LOADING ── */
+  #loading {
+    position: fixed; inset: 0; background: var(--bg); z-index: 100;
+    display: none; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; padding: 32px;
+  }
+  #loading.show { display: flex; }
+  .loader-ring {
+    width: 72px; height: 72px; border-radius: 50%;
+    border: 3px solid var(--bg3); border-top-color: var(--accent);
+    animation: spin 0.9s linear infinite; margin-bottom: 24px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-title { font-size: 18px; font-weight: 600; margin-bottom: 8px; }
+  .loading-sub { font-size: 14px; color: var(--text2); line-height: 1.6; }
+  .loading-steps { margin-top: 20px; display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 280px; }
+  .loading-step {
+    display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--text3);
+    padding: 10px 14px; background: var(--bg2); border-radius: 10px; border: 1px solid var(--border);
+    transition: all 0.3s;
+  }
+  .loading-step.active { color: var(--text); border-color: var(--accent); background: var(--accent-glow); }
+  .loading-step.done { color: var(--green); border-color: var(--green); background: var(--green-bg); }
+  .step-indicator { width: 18px; height: 18px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+
+  /* ── RESULT ── */
+  #result { background: var(--bg); }
+  .result-header {
+    padding: 24px 20px 20px; background: linear-gradient(160deg, #12101e 0%, var(--bg) 100%);
+    text-align: center; border-bottom: 1px solid var(--border);
+  }
+  .score-ring {
+    width: 110px; height: 110px; border-radius: 50%;
+    border: 4px solid var(--accent); display: flex; flex-direction: column;
+    align-items: center; justify-content: center; margin: 0 auto 16px;
+    background: var(--accent-glow); box-shadow: 0 0 30px rgba(123,108,246,0.3);
+  }
+  .score-num { font-size: 36px; font-weight: 700; color: var(--accent); line-height: 1; }
+  .score-label { font-size: 11px; color: var(--text2); margin-top: 2px; }
+  .score-title { font-size: 18px; font-weight: 600; margin-bottom: 4px; }
+  .score-sub { font-size: 13px; color: var(--text2); }
+
+  .criteria-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 20px 0; }
+  .criteria-card {
+    background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 14px;
+  }
+  .criteria-name { font-size: 11px; color: var(--text2); margin-bottom: 4px; }
+  .criteria-score { font-size: 22px; font-weight: 700; }
+  .criteria-bar { height: 4px; background: var(--bg4); border-radius: 2px; margin-top: 8px; }
+  .criteria-fill { height: 100%; border-radius: 2px; transition: width 1s ease; }
+
+  .feedback-section { margin: 20px; }
+  .section-header {
+    font-size: 13px; font-weight: 600; color: var(--text2); text-transform: uppercase;
+    letter-spacing: 0.5px; margin-bottom: 12px; padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  .feedback-card {
+    background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 16px; margin-bottom: 12px; font-size: 14px; line-height: 1.7; color: var(--text);
+  }
+  .feedback-card.error { border-left: 3px solid var(--red); }
+  .feedback-card.tip { border-left: 3px solid var(--amber); }
+  .feedback-card.good { border-left: 3px solid var(--green); }
+  .error-item { padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .error-item:last-child { border: none; }
+  .error-wrong { color: var(--red); font-size: 13px; margin-bottom: 4px; text-decoration: line-through; }
+  .error-correct { color: var(--green); font-size: 13px; margin-bottom: 4px; }
+  .error-explain { color: var(--text2); font-size: 12px; }
+
+  /* ── PREMIUM SCREEN ── */
+  #premium-screen { background: var(--bg); }
+  .premium-hero {
+    padding: 32px 20px; text-align: center;
+    background: linear-gradient(160deg, #1a1228 0%, var(--bg) 100%);
+    border-bottom: 1px solid var(--border);
+  }
+  .premium-icon { font-size: 56px; margin-bottom: 16px; }
+  .premium-title { font-size: 24px; font-weight: 700; margin-bottom: 8px; }
+  .premium-sub { font-size: 14px; color: var(--text2); line-height: 1.6; }
+  .feature-list { padding: 20px; display: flex; flex-direction: column; gap: 12px; }
+  .feature-item {
+    display: flex; align-items: flex-start; gap: 12px; padding: 14px;
+    background: var(--bg2); border-radius: var(--radius-sm); border: 1px solid var(--border);
+  }
+  .feature-icon { font-size: 22px; flex-shrink: 0; }
+  .feature-text { font-size: 14px; line-height: 1.5; }
+  .feature-text strong { font-size: 15px; display: block; margin-bottom: 2px; }
+  .price-box {
+    margin: 0 20px 20px; padding: 20px; background: var(--bg2);
+    border: 2px solid var(--amber); border-radius: var(--radius); text-align: center;
+  }
+  .price-label { font-size: 13px; color: var(--text2); margin-bottom: 6px; }
+  .price-amount { font-size: 32px; font-weight: 700; color: var(--amber); }
+  .price-note { font-size: 12px; color: var(--text2); margin-top: 4px; }
+  .btn-premium {
+    margin: 0 20px 20px; width: calc(100% - 40px); padding: 16px; border-radius: var(--radius);
+    border: none; background: linear-gradient(135deg, #f59e0b, #d97706);
+    font-size: 15px; font-weight: 700; color: white; cursor: pointer;
+    box-shadow: 0 4px 20px rgba(245,158,11,0.4);
+  }
+
+  /* ── STATS SCREEN ── */
+  #stats-screen .content { padding: 20px; }
+  .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; }
+  .stat-card {
+    background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 16px; text-align: center;
+  }
+  .stat-num { font-size: 28px; font-weight: 700; margin-bottom: 4px; }
+  .stat-lbl { font-size: 12px; color: var(--text2); }
+  .history-item {
+    display: flex; align-items: center; gap: 12px; padding: 14px;
+    background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius-sm);
+    margin-bottom: 10px; cursor: pointer; transition: background 0.2s;
+  }
+  .history-item:active { background: var(--bg3); }
+  .history-badge {
+    width: 44px; height: 44px; border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 700; flex-shrink: 0;
+  }
+  .history-info { flex: 1; }
+  .history-title { font-size: 14px; font-weight: 500; margin-bottom: 3px; }
+  .history-date { font-size: 12px; color: var(--text2); }
+  .history-score { font-size: 18px; font-weight: 700; }
+
+  .empty-state { text-align: center; padding: 48px 20px; }
+  .empty-icon { font-size: 48px; margin-bottom: 12px; }
+  .empty-text { font-size: 15px; font-weight: 500; margin-bottom: 6px; }
+  .empty-sub { font-size: 13px; color: var(--text2); }
+
+  /* ── TOAST ── */
+  .toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(20px);
+    background: var(--bg2); border: 1px solid var(--border); border-radius: 10px;
+    padding: 12px 20px; font-size: 13px; opacity: 0; transition: all 0.3s; z-index: 200;
+    white-space: nowrap; pointer-events: none;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<!-- ═══════════ HOME ═══════════ -->
+<div class="screen active" id="home">
+  <div class="home-logo">🎓</div>
+  <h1 class="home-title">IELTS Writing</h1>
+  <p class="home-sub">Essayingizni haqiqiy examiner<br>kabi baholaymiz</p>
+
+  <div class="home-cards">
+    <div class="home-card task1" onclick="goTo('task1-screen')">
+      <div class="card-icon">✍️</div>
+      <div class="card-title">Task 1</div>
+      <div class="card-desc">Grafik va diagramma tahlili · 150+ so'z</div>
+    </div>
+    <div class="home-card task2" onclick="goTo('task2-screen')">
+      <div class="card-icon">📝</div>
+      <div class="card-title">Task 2</div>
+      <div class="card-desc">Essay yozish · 250+ so'z</div>
+      <span class="badge-new">AI</span>
+    </div>
+    <div class="home-card premium" onclick="goTo('premium-screen')">
+      <div class="card-icon">👑</div>
+      <div>
+        <div class="card-title">Premium tekshiruv</div>
+        <div class="card-desc">Haqiqiy IELTS mutaxassisi tomonidan tekshirish · 24 soat</div>
+      </div>
+    </div>
+    <div class="home-card stats" onclick="goTo('stats-screen')">
+      <div class="card-icon">📊</div>
+      <div class="card-title">Natijalarim</div>
+      <div class="card-desc">Tarixingiz va statistika</div>
+    </div>
+  </div>
+
+  <div class="home-footer">Powered by <span>Claude AI</span> · IELTS Official Criteria</div>
+</div>
+
+<!-- ═══════════ TASK 2 ═══════════ -->
+<div class="screen" id="task2-screen">
+  <div class="topbar">
+    <button class="back-btn" onclick="goBack()">←</button>
+    <div>
+      <div class="topbar-title">📝 Task 2 — Essay</div>
+      <div class="topbar-sub">250+ so'z talab qilinadi</div>
+    </div>
+  </div>
+
+  <div class="steps">
+    <div class="step active" id="t2-step1"><div class="step-dot">1</div> Topic</div>
+    <div class="step-line" id="t2-line1"></div>
+    <div class="step" id="t2-step2"><div class="step-dot">2</div> Essay</div>
+    <div class="step-line" id="t2-line2"></div>
+    <div class="step" id="t2-step3"><div class="step-dot">3</div> Natija</div>
+  </div>
+
+  <!-- Step 1: Topic -->
+  <div class="content" id="t2-s1">
+    <div class="form-group">
+      <label>Essay topicini kiriting</label>
+      <textarea id="t2-topic" placeholder="Misol: Some people think that universities should provide graduates with the knowledge and skills needed in the workplace. Others think that the true function of a university should be to give access to knowledge for its own sake. Discuss both views and give your opinion." rows="6"></textarea>
+    </div>
+    <button class="btn-main" onclick="t2NextStep()">Davom etish →</button>
+  </div>
+
+  <!-- Step 2: Essay -->
+  <div class="content" id="t2-s2" style="display:none">
+    <div class="form-group">
+      <label>Essayingizni kiriting</label>
+      <textarea id="t2-essay" placeholder="Essayingizni shu yerga yozing..." rows="12" oninput="updateWordCount('t2-essay','t2-wc',250)"></textarea>
+      <div class="word-count bad" id="t2-wc">0 / 250 so'z</div>
+    </div>
+    <button class="btn-main" id="t2-submit" onclick="submitTask2()">🎯 Tekshirish</button>
+    <button class="btn-outline" onclick="t2PrevStep()">← Orqaga</button>
+  </div>
+</div>
+
+<!-- ═══════════ TASK 1 ═══════════ -->
+<div class="screen" id="task1-screen">
+  <div class="topbar">
+    <button class="back-btn" onclick="goBack()">←</button>
+    <div>
+      <div class="topbar-title">✍️ Task 1 — Rasm tahlili</div>
+      <div class="topbar-sub">150+ so'z talab qilinadi</div>
+    </div>
+  </div>
+
+  <div class="steps">
+    <div class="step active" id="t1-step1"><div class="step-dot">1</div> Topic</div>
+    <div class="step-line" id="t1-line1"></div>
+    <div class="step" id="t1-step2"><div class="step-dot">2</div> Rasm</div>
+    <div class="step-line" id="t1-line2"></div>
+    <div class="step" id="t1-step3"><div class="step-dot">3</div> Matn</div>
+    <div class="step-line" id="t1-line3"></div>
+    <div class="step" id="t1-step4"><div class="step-dot">4</div> Natija</div>
+  </div>
+
+  <div class="content" id="t1-s1">
+    <div class="form-group">
+      <label>Topicni kiriting</label>
+      <textarea id="t1-topic" placeholder="Misol: The chart below shows the percentage of households in owned and rented accommodation in England and Wales between 1918 and 2011. Summarise the information by selecting and reporting the main features." rows="5"></textarea>
+    </div>
+    <button class="btn-main" onclick="t1Step(2)">Davom etish →</button>
+  </div>
+
+  <div class="content" id="t1-s2" style="display:none">
+    <div class="form-group">
+      <label>Grafik / diagramma rasmini yuklang</label>
+      <div class="upload-zone" id="upload-zone" onclick="document.getElementById('image-input').click()">
+        <input type="file" id="image-input" accept="image/*" onchange="handleImageUpload(event)">
+        <div id="upload-placeholder">
+          <div class="upload-icon">🖼️</div>
+          <div class="upload-text">Rasm yuklash uchun bosing</div>
+          <div class="upload-sub">JPG, PNG, WEBP qabul qilinadi</div>
+        </div>
+        <img id="uploaded-img" style="display:none" alt="Grafik">
+        <button class="change-img" id="change-img-btn" style="display:none" onclick="event.stopPropagation(); document.getElementById('image-input').click()">Almashtirish</button>
+      </div>
+    </div>
+    <button class="btn-main" id="t1-img-next" onclick="t1Step(3)" disabled>Davom etish →</button>
+    <button class="btn-outline" onclick="t1Step(1)">← Orqaga</button>
+  </div>
+
+  <div class="content" id="t1-s3" style="display:none">
+    <div class="form-group">
+      <label>Yozgan matniningizni kiriting</label>
+      <textarea id="t1-essay" placeholder="Grafikni tavsiflovchi matnингizни yozing..." rows="10" oninput="updateWordCount('t1-essay','t1-wc',150)"></textarea>
+      <div class="word-count bad" id="t1-wc">0 / 150 so'z</div>
+    </div>
+    <button class="btn-main" onclick="submitTask1()">🎯 Tekshirish</button>
+    <button class="btn-outline" onclick="t1Step(2)">← Orqaga</button>
+  </div>
+</div>
+
+<!-- ═══════════ LOADING ═══════════ -->
+<div id="loading">
+  <div class="loader-ring"></div>
+  <div class="loading-title">Tekshirilmoqda...</div>
+  <div class="loading-sub" id="loading-sub">AI examiner essayingizni<br>tahlil qilmoqda</div>
+  <div class="loading-steps">
+    <div class="loading-step" id="ls1">
+      <span class="step-indicator">⏳</span> Matn tahlil qilinmoqda
+    </div>
+    <div class="loading-step" id="ls2">
+      <span class="step-indicator">⏳</span> Grammatika tekshirilmoqda
+    </div>
+    <div class="loading-step" id="ls3">
+      <span class="step-indicator">⏳</span> Band score hisoblanmoqda
+    </div>
+    <div class="loading-step" id="ls4">
+      <span class="step-indicator">⏳</span> Tavsiyalar tayyorlanmoqda
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ RESULT ═══════════ -->
+<div class="screen" id="result">
+  <div class="topbar">
+    <button class="back-btn" onclick="goHome()">←</button>
+    <div>
+      <div class="topbar-title" id="result-title">Natija</div>
+      <div class="topbar-sub" id="result-sub"></div>
+    </div>
+  </div>
+
+  <div class="result-header">
+    <div class="score-ring">
+      <div class="score-num" id="overall-score">—</div>
+      <div class="score-label">BAND</div>
+    </div>
+    <div class="score-title" id="score-title">Umumiy natija</div>
+    <div class="score-sub" id="score-words"></div>
+  </div>
+
+  <div style="padding:20px">
+    <div class="criteria-grid" id="criteria-grid"></div>
+  </div>
+
+  <div class="feedback-section">
+    <div class="section-header">📋 Batafsil tahlil</div>
+    <div id="full-feedback"></div>
+  </div>
+
+  <div style="padding:0 20px 32px">
+    <button class="btn-main" onclick="goHome()">🏠 Bosh menu</button>
+    <button class="btn-outline" onclick="shareResult()">📤 Ulashish</button>
+  </div>
+</div>
+
+<!-- ═══════════ PREMIUM ═══════════ -->
+<div class="screen" id="premium-screen">
+  <div class="topbar">
+    <button class="back-btn" onclick="goBack()">←</button>
+    <div><div class="topbar-title">👑 Premium tekshiruv</div></div>
+  </div>
+  <div class="premium-hero">
+    <div class="premium-icon">👑</div>
+    <div class="premium-title">Ekspert Tekshiruvi</div>
+    <div class="premium-sub">Haqiqiy IELTS mutaxassisi<br>essayingizni batafsil tekshiradi</div>
+  </div>
+  <div class="feature-list">
+    <div class="feature-item">
+      <div class="feature-icon">👨‍🏫</div>
+      <div class="feature-text"><strong>Haqiqiy mutaxassis</strong>IELTS sertifikatlangan examiner tomonidan tekshirish</div>
+    </div>
+    <div class="feature-item">
+      <div class="feature-icon">📋</div>
+      <div class="feature-text"><strong>Batafsil izoh</strong>Har bir jumla uchun alohida fikr va tavsiya</div>
+    </div>
+    <div class="feature-item">
+      <div class="feature-icon">⏱️</div>
+      <div class="feature-text"><strong>24 soat ichida</strong>Natija 24 soat ichida Telegram orqali keladi</div>
+    </div>
+    <div class="feature-item">
+      <div class="feature-icon">💬</div>
+      <div class="feature-text"><strong>Savollar uchun javob</strong>Tekshiruvdan keyin 3 ta savol berish imkoniyati</div>
+    </div>
+  </div>
+  <div class="price-box">
+    <div class="price-label">1 ta tekshiruv narxi</div>
+    <div class="price-amount">50,000 so'm</div>
+    <div class="price-note">Task 1 yoki Task 2 uchun</div>
+  </div>
+  <button class="btn-premium" onclick="orderPremium()">👑 Buyurtma berish</button>
+</div>
+
+<!-- ═══════════ STATS ═══════════ -->
+<div class="screen" id="stats-screen">
+  <div class="topbar">
+    <button class="back-btn" onclick="goBack()">←</button>
+    <div><div class="topbar-title">📊 Natijalarim</div></div>
+  </div>
+  <div class="content">
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-num" style="color:var(--accent)" id="s-total">0</div>
+        <div class="stat-lbl">Jami tekshiruvlar</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" style="color:var(--amber)" id="s-avg">—</div>
+        <div class="stat-lbl">O'rtacha ball</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" style="color:var(--green)" id="s-best">—</div>
+        <div class="stat-lbl">Eng yaxshi ball</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" style="color:var(--teal)" id="s-streak">0</div>
+        <div class="stat-lbl">Ketma-ket kun</div>
+      </div>
+    </div>
+    <div class="section-header" style="margin-bottom:12px;font-size:13px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:0.5px;">Tarix</div>
+    <div id="history-list"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ─── Telegram WebApp init ───
+const tg = window.Telegram?.WebApp;
+if (tg) {
+  tg.ready();
+  tg.expand();
+  tg.setHeaderColor('#0e0e14');
+  tg.setBackgroundColor('#0e0e14');
+}
+
+const userName = tg?.initDataUnsafe?.user?.first_name || 'Foydalanuvchi';
+const userId = tg?.initDataUnsafe?.user?.id || null;
+
+// ─── State ───
+let currentScreen = 'home';
+let screenHistory = [];
+let t1ImageBase64 = null;
+let t1ImageMime = null;
+let submissions = JSON.parse(localStorage.getItem('ielts_submissions') || '[]');
+
+// ─── Navigation ───
+function goTo(screenId) {
+  if (screenId === currentScreen) return;
+  screenHistory.push(currentScreen);
+  document.getElementById(currentScreen).classList.remove('active');
+  document.getElementById(screenId).classList.add('active');
+  currentScreen = screenId;
+  window.scrollTo(0, 0);
+}
+
+function goBack() {
+  if (screenHistory.length === 0) { goHome(); return; }
+  const prev = screenHistory.pop();
+  document.getElementById(currentScreen).classList.remove('active');
+  document.getElementById(prev).classList.add('active');
+  currentScreen = prev;
+  window.scrollTo(0, 0);
+}
+
+function goHome() {
+  document.getElementById(currentScreen).classList.remove('active');
+  document.getElementById('home').classList.add('active');
+  currentScreen = 'home';
+  screenHistory = [];
+  window.scrollTo(0, 0);
+}
+
+// ─── Task 2 Steps ───
+function t2NextStep() {
+  const topic = document.getElementById('t2-topic').value.trim();
+  if (!topic) { showToast('❌ Topicni kiriting!'); return; }
+  document.getElementById('t2-s1').style.display = 'none';
+  document.getElementById('t2-s2').style.display = 'block';
+  setStep('t2-step1', 'done'); setStep('t2-step2', 'active');
+  setLine('t2-line1', true);
+}
+function t2PrevStep() {
+  document.getElementById('t2-s2').style.display = 'none';
+  document.getElementById('t2-s1').style.display = 'block';
+  setStep('t2-step2', ''); setStep('t2-step1', 'active');
+  setLine('t2-line1', false);
+}
+function setStep(id, state) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.className = 'step' + (state ? ' ' + state : '');
+}
+function setLine(id, done) {
+  const el = document.getElementById(id);
+  if (el) el.className = 'step-line' + (done ? ' done' : '');
+}
+
+// ─── Task 1 Steps ───
+function t1Step(n) {
+  for (let i = 1; i <= 3; i++) {
+    const s = document.getElementById('t1-s' + i);
+    if (s) s.style.display = i === n ? 'block' : 'none';
+  }
+  for (let i = 1; i <= 4; i++) {
+    const state = i < n ? 'done' : (i === n ? 'active' : '');
+    setStep('t1-step' + i, state);
+  }
+  for (let i = 1; i <= 3; i++) {
+    setLine('t1-line' + i, i < n);
+  }
+}
+
+// ─── Word Count ───
+function updateWordCount(textareaId, counterId, minWords) {
+  const text = document.getElementById(textareaId).value.trim();
+  const count = text ? text.split(/\s+/).length : 0;
+  const el = document.getElementById(counterId);
+  el.textContent = count + ' / ' + minWords + ' so\'z';
+  if (count >= minWords) { el.className = 'word-count ok'; }
+  else if (count >= minWords * 0.8) { el.className = 'word-count warn'; }
+  else { el.className = 'word-count bad'; }
+}
+
+// ─── Image Upload ───
+function handleImageUpload(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    t1ImageBase64 = e.target.result.split(',')[1];
+    t1ImageMime = file.type;
+    const img = document.getElementById('uploaded-img');
+    img.src = e.target.result;
+    img.style.display = 'block';
+    document.getElementById('upload-placeholder').style.display = 'none';
+    document.getElementById('change-img-btn').style.display = 'block';
+    document.getElementById('upload-zone').classList.add('has-image');
+    document.getElementById('t1-img-next').disabled = false;
+  };
+  reader.readAsDataURL(file);
+}
+
+// ─── Loading Animation ───
+function showLoading(taskType) {
+  document.getElementById('loading').classList.add('show');
+  document.getElementById(currentScreen).classList.remove('active');
+  const sub = taskType === 'task1' ? 'Rasm va matn tahlil qilinmoqda' : 'Essay tahlil qilinmoqda';
+  document.getElementById('loading-sub').textContent = sub;
+  const steps = ['ls1','ls2','ls3','ls4'];
+  steps.forEach(s => {
+    document.getElementById(s).className = 'loading-step';
+    document.getElementById(s).querySelector('.step-indicator').textContent = '⏳';
+  });
+  let i = 0;
+  const interval = setInterval(() => {
+    if (i > 0) {
+      document.getElementById(steps[i-1]).className = 'loading-step done';
+      document.getElementById(steps[i-1]).querySelector('.step-indicator').textContent = '✅';
+    }
+    if (i < steps.length) {
+      document.getElementById(steps[i]).className = 'loading-step active';
+      document.getElementById(steps[i]).querySelector('.step-indicator').textContent = '⚙️';
+      i++;
+    } else {
+      clearInterval(interval);
+    }
+  }, 1200);
+  return interval;
+}
+
+function hideLoading(interval) {
+  if (interval) clearInterval(interval);
+  document.getElementById('loading').classList.remove('show');
+}
+
+// ─── Submit Task 2 ───
+async function submitTask2() {
+  const topic = document.getElementById('t2-topic').value.trim();
+  const essay = document.getElementById('t2-essay').value.trim();
+  if (!essay) { showToast('❌ Essay matnini kiriting!'); return; }
+  const wc = essay.split(/\s+/).length;
+  if (wc < 100) { showToast('⚠️ Essay juda qisqa!'); return; }
+
+  const interval = showLoading('task2');
+
+  try {
+    const result = await callAPI('task2', { topic, essay });
+    hideLoading(interval);
+    showResult(result, 'task2', wc);
+    saveSubmission('task2', result.band_score, topic, wc);
+  } catch(e) {
+    hideLoading(interval);
+    goBack();
+    showToast('❌ Xatolik yuz berdi. Qaytadan urinib ko\'ring');
+    console.error(e);
+  }
+}
+
+// ─── Submit Task 1 ───
+async function submitTask1() {
+  const topic = document.getElementById('t1-topic').value.trim();
+  const essay = document.getElementById('t1-essay').value.trim();
+  if (!essay) { showToast('❌ Matn kiriting!'); return; }
+  if (!t1ImageBase64) { showToast('❌ Rasm yuklanmagan!'); return; }
+  const wc = essay.split(/\s+/).length;
+  if (wc < 50) { showToast('⚠️ Matn juda qisqa!'); return; }
+
+  const interval = showLoading('task1');
+
+  try {
+    const result = await callAPI('task1', { topic, essay, image: t1ImageBase64, imageMime: t1ImageMime });
+    hideLoading(interval);
+    showResult(result, 'task1', wc);
+    saveSubmission('task1', result.band_score, topic, wc);
+  } catch(e) {
+    hideLoading(interval);
+    goBack();
+    showToast('❌ Xatolik yuz berdi. Qaytadan urinib ko\'ring');
+    console.error(e);
+  }
+}
+
+// ─── API Call ───
+async function callAPI(taskType, data) {
+  // Bot backend ga yuborish
+  // Production da: const BACKEND_URL = 'https://sizning-server.com';
+  const BACKEND_URL = window.location.origin;
+
+  const response = await fetch(`${BACKEND_URL}/api/check`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      task_type: taskType,
+      user_id: userId,
+      ...data
+    })
+  });
+
+  if (!response.ok) throw new Error('API error: ' + response.status);
+  return await response.json();
+}
+
+// ─── Show Result ───
+function showResult(result, taskType, wordCount) {
+  const screen = document.getElementById('result');
+  const overall = parseFloat(result.band_score) || 0;
+
+  document.getElementById('overall-score').textContent = overall || '—';
+  document.getElementById('result-title').textContent = taskType === 'task1' ? '✍️ Task 1 Natija' : '📝 Task 2 Natija';
+  document.getElementById('result-sub').textContent = getScoreLabel(overall);
+  document.getElementById('score-title').textContent = getScoreLabel(overall);
+  document.getElementById('score-words').textContent = wordCount + ' so\'z · ' + (taskType === 'task1' ? 'Task 1' : 'Task 2');
+
+  // Ring color
+  const ring = document.querySelector('.score-ring');
+  ring.style.borderColor = getScoreColor(overall);
+  ring.style.boxShadow = `0 0 30px ${getScoreColor(overall)}50`;
+  document.getElementById('overall-score').style.color = getScoreColor(overall);
+
+  // Criteria
+  const criteria = result.criteria || extractCriteria(result.feedback, taskType);
+  const grid = document.getElementById('criteria-grid');
+  grid.innerHTML = '';
+  Object.entries(criteria).forEach(([name, score]) => {
+    const pct = (parseFloat(score) / 9 * 100).toFixed(0);
+    const color = getScoreColor(parseFloat(score));
+    grid.innerHTML += `
+      <div class="criteria-card">
+        <div class="criteria-name">${name}</div>
+        <div class="criteria-score" style="color:${color}">${score}</div>
+        <div class="criteria-bar"><div class="criteria-fill" style="width:${pct}%;background:${color}"></div></div>
+      </div>`;
+  });
+
+  // Feedback
+  document.getElementById('full-feedback').innerHTML =
+    `<div class="feedback-card">${formatFeedback(result.feedback)}</div>`;
+
+  currentScreen = 'task1-screen';
+  goTo('result');
+}
+
+function getScoreColor(s) {
+  if (s >= 7.5) return '#22c55e';
+  if (s >= 6.5) return '#7B6CF6';
+  if (s >= 5.5) return '#fbbf24';
+  return '#f87171';
+}
+
+function getScoreLabel(s) {
+  if (s >= 8.5) return 'Expert — Ajoyib!';
+  if (s >= 7.5) return 'Good User — Juda yaxshi!';
+  if (s >= 6.5) return 'Competent — Yaxshi';
+  if (s >= 5.5) return 'Modest — O\'rtacha';
+  if (s >= 4.5) return 'Limited — Rivojlanish kerak';
+  return 'Elementary — Ko\'p mashq kerak';
+}
+
+function extractCriteria(feedback, taskType) {
+  const result = {};
+  const patterns = taskType === 'task1'
+    ? [['TA', /Task Achievement.*?(\d\.?\d?)/i], ['CC', /Coherence.*?(\d\.?\d?)/i], ['LR', /Lexical.*?(\d\.?\d?)/i], ['GRA', /Grammatical.*?(\d\.?\d?)/i]]
+    : [['TR', /Task Response.*?(\d\.?\d?)/i], ['CC', /Coherence.*?(\d\.?\d?)/i], ['LR', /Lexical.*?(\d\.?\d?)/i], ['GRA', /Grammatical.*?(\d\.?\d?)/i]];
+  patterns.forEach(([name, pat]) => {
+    const m = feedback.match(pat);
+    result[name] = m ? m[1] : '—';
+  });
+  return result;
+}
+
+function formatFeedback(text) {
+  return text
+    .replace(/━+/g, '<hr style="border:none;border-top:1px solid var(--border);margin:12px 0">')
+    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+    .replace(/📊|📝|📌|💡|⭐|📈|❌|✅|🎯/g, '<span>$&</span>')
+    .replace(/\n/g, '<br>');
+}
+
+// ─── Save Submission ───
+function saveSubmission(type, score, topic, wc) {
+  submissions.unshift({
+    type, score, topic: topic.substring(0, 60),
+    wc, date: new Date().toLocaleDateString('uz-UZ')
+  });
+  if (submissions.length > 20) submissions = submissions.slice(0, 20);
+  localStorage.setItem('ielts_submissions', JSON.stringify(submissions));
+}
+
+// ─── Stats ───
+function loadStats() {
+  const total = submissions.length;
+  const scores = submissions.map(s => parseFloat(s.score)).filter(Boolean);
+  const avg = scores.length ? (scores.reduce((a,b)=>a+b,0)/scores.length).toFixed(1) : '—';
+  const best = scores.length ? Math.max(...scores) : '—';
+  document.getElementById('s-total').textContent = total;
+  document.getElementById('s-avg').textContent = avg;
+  document.getElementById('s-best').textContent = best;
+
+  const list = document.getElementById('history-list');
+  if (!submissions.length) {
+    list.innerHTML = `<div class="empty-state"><div class="empty-icon">📭</div><div class="empty-text">Hali tekshiruv yo'q</div><div class="empty-sub">Task 1 yoki Task 2 ni tekshiring</div></div>`;
+    return;
+  }
+  list.innerHTML = submissions.map(s => {
+    const color = getScoreColor(parseFloat(s.score));
+    const icon = s.type === 'task1' ? '✍️' : '📝';
+    return `<div class="history-item">
+      <div class="history-badge" style="background:${color}20;color:${color}">${icon}</div>
+      <div class="history-info">
+        <div class="history-title">${s.type === 'task1' ? 'Task 1' : 'Task 2'} · ${s.wc} so'z</div>
+        <div class="history-date">${s.date}</div>
+      </div>
+      <div class="history-score" style="color:${color}">${s.score}</div>
+    </div>`;
+  }).join('');
+}
+
+// ─── Premium ───
+function orderPremium() {
+  if (tg) {
+    tg.openTelegramLink('https://t.me/YOUR_ADMIN_USERNAME');
+  } else {
+    showToast('📞 @YOUR_ADMIN_USERNAME ga murojaat qiling');
+  }
+}
+
+// ─── Share ───
+function shareResult() {
+  const score = document.getElementById('overall-score').textContent;
+  const text = `IELTS Writing natijam: ${score}/9 band! 🎓\n\n@YourBotUsername da tekshiring`;
+  if (tg) {
+    tg.switchInlineQuery(text);
+  } else {
+    showToast('Nusxalandi!');
+  }
+}
+
+// ─── Toast ───
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+// ─── Stats screen intercept ───
+const origGoTo = window.goTo;
+document.querySelectorAll('.home-card.stats').forEach(el => {
+  el.onclick = () => { goTo('stats-screen'); loadStats(); };
+});
+
+// ─── Telegram Back Button ───
+if (tg) {
+  tg.BackButton.onClick(() => {
+    if (currentScreen === 'home') { tg.close(); }
+    else { goBack(); }
+    tg.BackButton.show();
+  });
+  tg.onEvent('viewportChanged', () => tg.expand());
+}
+</script>
+</body>
+</html>
